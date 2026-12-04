@@ -73,9 +73,15 @@ alter table public.fynd add column if not exists stammar jsonb;
 alter table public.fynd drop constraint if exists fynd_typ_check;
 alter table public.fynd add constraint fynd_typ_check check (typ in ('vindfalle','timmer','ris','annat','risktrad'));
 
--- 6. Keepalive (nov 2026): anropas av GitHub Actions (.github/workflows/keepalive.yml)
--- varannan dag så att gratisprojektet inte pausas. Returnerar bara 'ok' – ingen data.
+-- 6. Keepalive: anropas av GitHub Actions (.github/workflows/keepalive.yml)
+-- varje dag så att gratisprojektet inte pausas. Returnerar bara 'ok' – ingen data.
+-- Dec 2026: läser nu en rad ur fynd-tabellen. Ett rent "select 'ok'" rör ingen
+-- användartabell och räknades inte som aktivitet av Supabase.
 create or replace function public.keepalive() returns text
-language sql stable as $$ select 'ok'::text $$;
+language plpgsql security definer set search_path = public as $$
+begin
+  perform 1 from public.fynd limit 1;
+  return 'ok';
+end $$;
 revoke all on function public.keepalive() from public;
 grant execute on function public.keepalive() to anon, authenticated;
